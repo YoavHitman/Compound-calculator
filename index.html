@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Compound Interest Calculator</title>
+<meta name="description" content="A currency-free compound interest calculator. Forecast growth over time, solve for when interest reaches a target share, or compare two routes side by side.">
+<style>
+  :root{--bg:#f7f7f4;--surface:#fff;--surface-2:#f1f0ea;--text:#1c1c1a;--text-secondary:#6b6b64;--text-muted:#9a9a92;--border:#e2e1d9;--accent:#185fa5;--accent-soft:rgba(55,138,221,.08);--success:#0f6e56;--radius:8px;--contrib:#1d9e75;--interest:#378add;}
+  @media (prefers-color-scheme:dark){:root{--bg:#16160f;--surface:#22221c;--surface-2:#2c2c24;--text:#f1f0ea;--text-secondary:#b4b2a9;--text-muted:#85847d;--border:#3a3a30;--accent:#85b7eb;--accent-soft:rgba(55,138,221,.14);--success:#5dcaa5;}}
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:800px;margin:0 auto;padding:2.5rem 1.25rem 3rem;}
+  header{margin-bottom:1.75rem;}
+  h1{font-size:26px;font-weight:600;margin:0 0 .35rem;letter-spacing:-.01em;}
+  header p{margin:0;color:var(--text-secondary);font-size:15px;max-width:56ch;}
+  label{font-size:13px;color:var(--text-secondary);}
+  input[type=number],select{width:100%;height:38px;padding:0 10px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:var(--radius);font-size:15px;font-family:inherit;}
+  input[type=number]:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
+  input[type=range]{width:100%;accent-color:var(--accent);height:22px;}
+  .topbar{display:flex;gap:12px;align-items:center;margin-bottom:1.75rem;flex-wrap:wrap;}
+  .tabs{display:flex;gap:4px;background:var(--surface-2);padding:4px;border-radius:var(--radius);flex:1;min-width:300px;}
+  .tab{flex:1;padding:8px 10px;border:none;border-radius:calc(var(--radius) - 2px);font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;background:transparent;color:var(--text-secondary);transition:background .12s,color .12s;}
+  .tab[aria-selected="true"]{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.08);}
+  .resetbtn{padding:9px 16px;border:1px solid var(--border);background:transparent;color:var(--text-secondary);border-radius:var(--radius);font-size:14px;font-weight:500;cursor:pointer;font-family:inherit;white-space:nowrap;}
+  .resetbtn:hover{border-color:var(--text-secondary);color:var(--text);}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1rem 1.5rem;margin-bottom:1.5rem;}
+  .cmpgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem 1.5rem;margin-bottom:1.25rem;}
+  .routes{display:grid;grid-template-columns:1fr 1fr;gap:1rem 1.5rem;}
+  .card{background:var(--surface-2);border-radius:var(--radius);padding:1rem;}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:1.25rem;}
+  .stat .k{font-size:13px;color:var(--text-secondary);margin-bottom:4px;}
+  .stat .v{font-size:22px;font-weight:600;}
+  .stat .sub{font-size:13px;color:var(--text-secondary);margin-top:2px;}
+  .result{background:var(--surface-2);border-radius:var(--radius);padding:1.25rem;margin-bottom:1.5rem;text-align:center;}
+  .result .cap{font-size:13px;color:var(--text-secondary);margin-bottom:6px;}
+  .result .big{font-size:34px;font-weight:600;color:var(--accent);line-height:1.1;}
+  .result .det{font-size:13px;color:var(--text-secondary);margin-top:8px;}
+  .cmpsum{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:1.25rem;}
+  .bar{display:flex;height:34px;border-radius:var(--radius);overflow:hidden;background:var(--surface-2);}
+  .bar>div{display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;min-width:0;transition:width .15s;}
+  #bar-contrib{background:var(--contrib);color:#04342c;}
+  #bar-interest{background:var(--interest);color:#042c53;}
+  .note{font-size:13px;color:var(--text-secondary);margin-top:8px;}
+  .chartbox{position:relative;height:300px;margin:1.5rem 0 1rem;}
+  .genbtn{padding:8px 14px;border:1px solid var(--border);background:transparent;color:var(--text-secondary);border-radius:var(--radius);font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;}
+  .genbtn:hover{border-color:var(--text-secondary);color:var(--text);}
+  #table-wrap{display:none;margin-top:1rem;max-height:320px;overflow:auto;border:1px solid var(--border);border-radius:var(--radius);}
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  th{position:sticky;top:0;background:var(--surface-2);text-align:right;padding:7px 12px;color:var(--text-secondary);font-weight:600;border-bottom:1px solid var(--border);}
+  td{text-align:right;padding:6px 12px;border-bottom:1px solid var(--border);}
+  .disclaimer{display:flex;gap:8px;font-size:12px;color:var(--text-muted);line-height:1.5;border-top:1px solid var(--border);padding-top:14px;margin-top:.5rem;}
+  footer{margin-top:2rem;font-size:12px;color:var(--text-muted);text-align:center;}
+  @media (max-width:560px){.stats,.routes,.cmpsum{grid-template-columns:1fr;}.stat .v{font-size:20px;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Compound Interest Calculator</h1>
+    <p>Forecast how contributions and compounding add up, solve for when interest reaches a target share, or compare two routes side by side.</p>
+  </header>
+
+  <div class="topbar">
+    <div class="tabs" role="tablist">
+      <button class="tab" id="tab-forecast" role="tab" aria-selected="true">Forecast Over Years</button>
+      <button class="tab" id="tab-solve" role="tab" aria-selected="false">Solve For The Year</button>
+      <button class="tab" id="tab-compare" role="tab" aria-selected="false">Comparison</button>
+    </div>
+    <button id="reset" class="resetbtn">&#8635; Reset</button>
+  </div>
+
+  <div id="single-inputs" class="grid">
+    <div><label>Initial Principal</label><input type="number" id="principal" value="0" min="0" step="500"></div>
+    <div><label>Monthly Contribution</label><input type="number" id="contrib" value="0" min="0" step="50"></div>
+    <div><label style="display:flex;justify-content:space-between;"><span>Annual Rate</span><span id="rate-out" style="font-weight:600;color:var(--text);">0%</span></label><input type="range" id="rate" min="0" max="20" step="0.1" value="0"></div>
+    <div><label>Compounding</label><select id="freq"><option value="1">Annually</option><option value="4">Quarterly</option><option value="12" selected>Monthly</option><option value="365">Daily</option></select></div>
+    <div id="ctl-years" class="mode-forecast"><label style="display:flex;justify-content:space-between;"><span>Years Invested</span><span id="years-out" style="font-weight:600;color:var(--text);">0</span></label><input type="range" id="years" min="0" max="50" step="1" value="0"></div>
+    <div id="ctl-target" class="mode-solve" style="display:none;"><label style="display:flex;justify-content:space-between;"><span>Target Interest Share</span><span id="target-out" style="font-weight:600;color:var(--text);">50%</span></label><input type="range" id="target" min="10" max="90" step="5" value="50"></div>
+  </div>
+
+  <div id="compare-inputs" style="display:none;margin-bottom:1.5rem;">
+    <div class="cmpgrid">
+      <div><label>Compare By</label><select id="cmp-by"><option value="money">Money Invested (Initial + Monthly)</option><option value="rate">Interest Rate</option><option value="years">Years Invested</option></select></div>
+      <div id="cmp-shared-1"></div><div id="cmp-shared-2"></div><div id="cmp-shared-3"></div>
+    </div>
+    <div class="routes">
+      <div class="card"><div style="font-size:13px;font-weight:600;color:#1D9E75;margin-bottom:10px;">&#9679; Route A</div><div id="cmp-a-fields"></div></div>
+      <div class="card"><div style="font-size:13px;font-weight:600;color:#378ADD;margin-bottom:10px;">&#9679; Route B</div><div id="cmp-b-fields"></div></div>
+    </div>
+  </div>
+
+  <div id="solve-result" class="result mode-solve" style="display:none;">
+    <div class="cap" id="solve-caption">Time To Reach 50% Interest Share</div>
+    <div class="big" id="solve-answer">&mdash;</div>
+    <div class="det" id="solve-detail">&mdash;</div>
+  </div>
+
+  <div class="stats mode-forecast">
+    <div class="stat card"><div class="k">Total Contributed</div><div class="v" id="stat-contrib">&mdash;</div><div class="sub" id="stat-contrib-pct">&mdash;</div></div>
+    <div class="stat card"><div class="k">Interest Earned</div><div class="v" id="stat-interest" style="color:var(--success);">&mdash;</div><div class="sub" id="stat-interest-pct">&mdash;</div></div>
+    <div class="stat card"><div class="k">Final Balance</div><div class="v" id="stat-final" style="color:var(--accent);">&mdash;</div><div class="sub">At Year <span id="stat-final-yr">&mdash;</span></div></div>
+  </div>
+
+  <div id="compare-summary" class="cmpsum" style="display:none;">
+    <div class="card" style="border-left:3px solid #1D9E75;"><div class="k" style="font-size:13px;color:var(--text-secondary);margin-bottom:4px;" id="sum-a-label">Route A</div><div style="font-size:22px;font-weight:500;" id="sum-a-val">&mdash;</div><div style="font-size:13px;color:var(--text-secondary);margin-top:2px;" id="sum-a-detail">&mdash;</div></div>
+    <div class="card" style="border-left:3px solid #378ADD;"><div class="k" style="font-size:13px;color:var(--text-secondary);margin-bottom:4px;" id="sum-b-label">Route B</div><div style="font-size:22px;font-weight:500;" id="sum-b-val">&mdash;</div><div style="font-size:13px;color:var(--text-secondary);margin-top:2px;" id="sum-b-detail">&mdash;</div></div>
+  </div>
+  <div id="compare-diff" style="display:none;font-size:13px;color:var(--text-secondary);margin:-0.5rem 0 1.25rem;text-align:center;"></div>
+
+  <div id="split-block" style="margin-bottom:1.5rem;">
+    <div style="font-size:13px;color:var(--text-secondary);margin-bottom:6px;">Contributions Vs. Interest At Year <span id="split-yr" style="color:var(--text);font-weight:600;">0</span></div>
+    <div class="bar"><div id="bar-contrib"></div><div id="bar-interest"></div></div>
+    <div class="note mode-forecast" id="crossover-note"></div>
+  </div>
+
+  <div class="chartbox"><canvas id="chart"></canvas></div>
+
+  <div id="table-block" class="mode-forecast" style="margin:0.5rem 0 1rem;">
+    <button id="gen-table" class="genbtn">Generate Breakdown Table</button>
+    <div id="table-wrap"></div>
+  </div>
+
+  <div class="disclaimer"><span>Estimate Only &mdash; Assumes A Constant Annual Return And Steady Contributions. This Is A Calculator Only And Not Investment Advice Or A Recommendation.</span></div>
+  <footer>Numbers Are Unitless &mdash; Read Them As Any Currency You Like.</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+(function(){
+  const fmt=n=>Math.round(n).toLocaleString();
+  const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const el=id=>document.getElementById(id);
+  let chart,cache,mode='forecast',tableOpen=false;
+  const GREEN='#1D9E75',BLUE='#378ADD';
+  const DEFAULTS={principal:0,contrib:0,rate:0,freq:'12',years:0,target:50};
+  const CMP_DEFAULTS=()=>({by:'money',shared:{principal:0,contrib:0,rate:0,years:0},A:{principal:0,contrib:0,rate:0,years:0},B:{principal:0,contrib:0,rate:0,years:0}});
+  let cmp=CMP_DEFAULTS();
+
+  function balAt(months,P,PMT,r,n){const pp=r/n,mr=r/12;let bal=P*Math.pow(1+pp,n*(months/12));if(PMT>0)bal+=mr===0?PMT*months:PMT*((Math.pow(1+mr,months)-1)/mr);return bal;}
+  const contribAt=(months,P,PMT)=>P+PMT*months;
+  const inputs=()=>({P:+el('principal').value||0,PMT:+el('contrib').value||0,r:(+el('rate').value||0)/100,n:+el('freq').value});
+  function solveMonths(t){const {P,PMT,r,n}=inputs();if(r<=0)return -1;for(let m=1;m<=1200;m++){const bal=balAt(m,P,PMT,r,n),put=contribAt(m,P,PMT);const s=bal>0?(bal-put)/bal:0;if(s>=t)return m;}return -1;}
+  function yearSeries(mx){const {P,PMT,r,n}=inputs();const labels=[],balances=[],contributed=[];for(let y=0;y<=mx;y++){labels.push(y);balances.push(balAt(12*y,P,PMT,r,n));contributed.push(contribAt(12*y,P,PMT));}return {labels,balances,contributed,yrs:mx};}
+  function setSplit(bal,put,yl){const has=bal>0,c=has?(put/bal)*100:0,i=has?100-c:0;el('split-yr').textContent=yl;el('bar-contrib').style.width=c+'%';el('bar-interest').style.width=i+'%';el('bar-contrib').textContent=c>=10?Math.round(c)+'%':'';el('bar-interest').textContent=i>=10?Math.round(i)+'%':'';}
+  function baseOpts(grid,txt){return {responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{labels:{color:txt,boxWidth:14,font:{size:13}}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+fmt(c.parsed.y),title:i=>'Year '+i[0].label}}},scales:{x:{grid:{color:grid},ticks:{color:txt},title:{display:true,text:'Years',color:txt}},y:{grid:{color:grid},ticks:{color:txt,callback:v=>v>=1000?(v/1000)+'k':v}}}};}
+  function renderSingle(d,mk){const acc=css('--accent')||BLUE,suc=css('--contrib')||GREEN,grid=css('--border'),txt=css('--text-secondary');const marker={id:'m',afterDraw(c){if(mk==null||mk<0)return;const x=c.scales.x.getPixelForValue(mk),{top,bottom}=c.chartArea,ctx=c.ctx;ctx.save();ctx.strokeStyle=acc;ctx.lineWidth=1.5;ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,bottom);ctx.stroke();ctx.restore();}};if(chart)chart.destroy();chart=new Chart(el('chart'),{type:'line',data:{labels:d.labels,datasets:[{label:'Balance',data:d.balances,borderColor:acc,backgroundColor:css('--accent-soft'),fill:true,tension:.25,pointRadius:0,borderWidth:2},{label:'Contributions',data:d.contributed,borderColor:suc,backgroundColor:'transparent',fill:false,tension:.25,pointRadius:0,borderWidth:2,borderDash:[5,4]}]},options:baseOpts(grid,txt),plugins:[marker]});}
+  function drawForecast(){const yrs=+el('years').value||0;cache=yearSeries(yrs);const d=cache,final=d.balances[yrs],put=d.contributed[yrs],int=final-put;el('stat-contrib').textContent=fmt(put);el('stat-interest').textContent=fmt(int);el('stat-final').textContent=fmt(final);el('stat-final-yr').textContent=yrs;el('stat-contrib-pct').textContent=final>0?Math.round(put/final*100)+'% Of Balance':'\u2014';el('stat-interest-pct').textContent=final>0?Math.round(int/final*100)+'% Of Balance':'\u2014';setSplit(final,put,yrs);let cr=-1;for(let y=0;y<=yrs;y++){if((d.balances[y]-d.contributed[y])>=d.contributed[y]&&d.contributed[y]>0){cr=y;break;}}if(final<=0){el('crossover-note').textContent='Enter A Principal Or Monthly Contribution And A Rate To See Results.';}else{el('crossover-note').innerHTML=cr>=0?'&#9873; Within Your '+yrs+'-Year Horizon, Interest Overtakes Contributions At <b style="color:var(--text);">Year '+cr+'</b>.':'Interest Doesn\u2019t Overtake Contributions Within '+yrs+' Years \u2014 Try A Longer Horizon Or Higher Rate.';}renderSingle(d,cr>=0?cr:null);if(tableOpen)buildTable();}
+  function drawSolve(){const t=(+el('target').value)/100;el('solve-caption').textContent='Time To Reach '+Math.round(t*100)+'% Interest Share';const m=solveMonths(t);if(m<0){el('solve-answer').textContent='\u2014';el('solve-detail').textContent=(+el('rate').value<=0)?'Enter A Rate Above 0% (And Some Principal Or Contribution) To Solve.':'Not Reached Within 100 Years \u2014 Try A Higher Rate Or Lower Target.';el('split-yr').textContent='\u2014';el('bar-contrib').style.width='0%';el('bar-interest').style.width='0%';el('bar-contrib').textContent='';el('bar-interest').textContent='';cache=yearSeries(30);renderSingle(cache,null);return;}const ye=m/12,yf=Math.floor(ye),mr=Math.round((ye-yf)*12);el('solve-answer').textContent=yf+(yf===1?' Year':' Years')+(mr>0?' '+mr+' Mo':'');const {P,PMT,r,n}=inputs();const bal=balAt(m,P,PMT,r,n),put=contribAt(m,P,PMT);el('solve-detail').textContent='Balance \u2248 '+fmt(bal)+'  \u00b7  Contributed '+fmt(put)+'  \u00b7  Interest '+fmt(bal-put);setSplit(bal,put,mr>0?(yf+'\u2013'+(yf+1)):String(yf));const span=Math.max(5,Math.ceil(ye)+3);cache=yearSeries(span);renderSingle(cache,ye);}
+  function routeSeries(c){const P=c.principal,PMT=c.contrib,r=c.rate/100,n=12,yrs=c.years,bal=[];for(let y=0;y<=yrs;y++)bal.push(balAt(12*y,P,PMT,r,n));return {yrs,balances:bal,final:bal[yrs]||0,put:contribAt(12*yrs,P,PMT)};}
+  function labelFor(k){if(cmp.by==='rate')return cmp[k].rate+'% Rate';if(cmp.by==='years')return cmp[k].years+' Years';return fmt(cmp[k].principal)+' + '+fmt(cmp[k].contrib)+'/Mo';}
+  function drawCompare(){const a=routeSeries(cmp.A),b=routeSeries(cmp.B),mx=Math.max(a.yrs,b.yrs,1),labels=[];for(let y=0;y<=mx;y++)labels.push(y);const aD=labels.map(y=>y<=a.yrs?a.balances[y]:null),bD=labels.map(y=>y<=b.yrs?b.balances[y]:null);el('sum-a-label').textContent='Route A \u2014 '+labelFor('A');el('sum-b-label').textContent='Route B \u2014 '+labelFor('B');el('sum-a-val').textContent=fmt(a.final);el('sum-b-val').textContent=fmt(b.final);el('sum-a-detail').textContent='Contributed '+fmt(a.put)+' \u00b7 Interest '+fmt(a.final-a.put);el('sum-b-detail').textContent='Contributed '+fmt(b.put)+' \u00b7 Interest '+fmt(b.final-b.put);const diff=Math.abs(a.final-b.final),hi=a.final>=b.final?'A':'B';el('compare-diff').textContent=(a.final+b.final)<=0?'Enter Values For Each Route To Compare.':(diff>0?('Route '+hi+' Ends Ahead By '+fmt(diff)+'.'):'Both Routes End At The Same Balance.');const grid=css('--border'),txt=css('--text-secondary');if(chart)chart.destroy();chart=new Chart(el('chart'),{type:'line',data:{labels,datasets:[{label:'Route A',data:aD,borderColor:GREEN,backgroundColor:'transparent',fill:false,tension:.25,pointRadius:0,borderWidth:2,spanGaps:true},{label:'Route B',data:bD,borderColor:BLUE,backgroundColor:'transparent',fill:false,tension:.25,pointRadius:0,borderWidth:2,spanGaps:true}]},options:baseOpts(grid,txt)});}
+  function num(id,v,s){return '<input type="number" id="'+id+'" value="'+v+'" min="0" step="'+s+'" style="width:100%;">';}
+  function lbl(t){return '<label style="display:block;margin-bottom:4px;">'+t+'</label>';}
+  function buildCompareInputs(){const by=cmp.by;el('cmp-by').value=by;const slots=['cmp-shared-1','cmp-shared-2','cmp-shared-3'];slots.forEach(s=>el(s).innerHTML='');const shared=[];if(by!=='money'){shared.push(['principal','Initial Principal',500],['contrib','Monthly Contribution',50]);}if(by!=='rate'){shared.push(['rate','Annual Rate (%)',0.5]);}if(by!=='years'){shared.push(['years','Years Invested',1]);}shared.forEach((f,i)=>{if(slots[i])el(slots[i]).innerHTML=lbl(f[1])+num('sh-'+f[0],cmp.shared[f[0]],f[2]);});function vf(rk){const c=cmp[rk],p=rk.toLowerCase()+'-';if(by==='money')return lbl('Initial Principal')+num(p+'principal',c.principal,500)+'<div style="height:10px;"></div>'+lbl('Monthly Contribution')+num(p+'contrib',c.contrib,50);if(by==='rate')return lbl('Annual Rate (%)')+num(p+'rate',c.rate,0.5);return lbl('Years Invested')+num(p+'years',c.years,1);}el('cmp-a-fields').innerHTML=vf('A');el('cmp-b-fields').innerHTML=vf('B');el('compare-inputs').querySelectorAll('input').forEach(i=>i.addEventListener('input',readCompare));readCompare();}
+  function readCompare(){const by=cmp.by,g=id=>el(id)?+el(id).value||0:0;if(by!=='money'){cmp.shared.principal=g('sh-principal');cmp.shared.contrib=g('sh-contrib');}if(by!=='rate'){cmp.shared.rate=g('sh-rate');}if(by!=='years'){cmp.shared.years=g('sh-years');}['A','B'].forEach(k=>{const p=k.toLowerCase()+'-';cmp[k].principal=by==='money'?g(p+'principal'):cmp.shared.principal;cmp[k].contrib=by==='money'?g(p+'contrib'):cmp.shared.contrib;cmp[k].rate=by==='rate'?g(p+'rate'):cmp.shared.rate;cmp[k].years=by==='years'?g(p+'years'):cmp.shared.years;});drawCompare();}
+  function buildTable(){const d=cache;if(!d)return;let r='<table><thead><tr>'+['Year','Balance','Contributed','Interest'].map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>';for(let y=0;y<=d.yrs;y++){const bal=d.balances[y],put=d.contributed[y];r+='<tr>'+[y,fmt(bal),fmt(put),fmt(bal-put)].map((c,i)=>'<td'+(i===0?' style="color:var(--text-secondary);"':'')+'>'+c+'</td>').join('')+'</tr>';}r+='</tbody></table>';el('table-wrap').innerHTML=r;}
+  const draw=()=>mode==='forecast'?drawForecast():mode==='solve'?drawSolve():drawCompare();
+  function styleTabs(){['forecast','solve','compare'].forEach(k=>el('tab-'+k).setAttribute('aria-selected',k===mode));}
+  function syncLabels(){el('rate-out').textContent=(+el('rate').value).toFixed(1).replace(/\.0$/,'')+'%';if(el('years-out'))el('years-out').textContent=el('years').value;if(el('target-out'))el('target-out').textContent=el('target').value+'%';}
+  function setMode(m){mode=m;const isF=m==='forecast',isS=m==='solve',isC=m==='compare';el('single-inputs').style.display=isC?'none':'grid';el('compare-inputs').style.display=isC?'block':'none';el('split-block').style.display=isC?'none':'block';el('compare-summary').style.display=isC?'grid':'none';el('compare-diff').style.display=isC?'block':'none';document.querySelectorAll('.mode-forecast').forEach(e=>e.style.display=isF?'':'none');document.querySelectorAll('.mode-solve').forEach(e=>e.style.display=isS?'':'none');if(!isC){if(isF)el('ctl-years').style.display='';else el('ctl-target').style.display='';}styleTabs();if(isC)buildCompareInputs();else draw();}
+  function reset(){el('principal').value=DEFAULTS.principal;el('contrib').value=DEFAULTS.contrib;el('rate').value=DEFAULTS.rate;el('freq').value=DEFAULTS.freq;el('years').value=DEFAULTS.years;el('target').value=DEFAULTS.target;cmp=CMP_DEFAULTS();tableOpen=false;el('table-wrap').style.display='none';el('table-wrap').innerHTML='';el('gen-table').textContent='Generate Breakdown Table';syncLabels();setMode('forecast');}
+  ['principal','contrib','rate','freq','years','target'].forEach(id=>el(id).addEventListener('input',()=>{syncLabels();draw();}));
+  el('tab-forecast').addEventListener('click',()=>setMode('forecast'));
+  el('tab-solve').addEventListener('click',()=>setMode('solve'));
+  el('tab-compare').addEventListener('click',()=>setMode('compare'));
+  el('cmp-by').addEventListener('change',e=>{cmp.by=e.target.value;buildCompareInputs();});
+  el('reset').addEventListener('click',reset);
+  el('gen-table').addEventListener('click',()=>{tableOpen=!tableOpen;el('table-wrap').style.display=tableOpen?'block':'none';el('gen-table').textContent=tableOpen?'Hide Breakdown Table':'Generate Breakdown Table';if(tableOpen)buildTable();});
+  setMode('forecast');
+})();
+</script>
+</body>
+</html>
